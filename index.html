@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<!-- saved from url=(0246)file:///Users/swetapittala/Library/Application%20Support/Claude/local-agent-mode-sessions/2d779e11-da1c-47c5-b638-9a2c4be3fd1b/825fe862-b08a-49e3-b89e-939ca0401279/local_72e084d8-6680-4d80-a888-658d09d60210/outputs/regulatory-inbox-prototype.html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Regulatory Inbox — Outlook Prototype</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#fff;color:#1a1a1a;height:100vh;display:flex;flex-direction:column;overflow:hidden;font-size:13px;}
+
+/* ── TOP BAR (Outlook ribbon style) ── */
+.topbar{background:#0F6CBD;color:white;height:44px;display:flex;align-items:center;padding:0 12px;gap:12px;flex-shrink:0;}
+.tb-logo{display:flex;align-items:center;gap:8px;}
+.tb-logo-icon{width:28px;height:28px;background:white;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.tb-app{font-size:15px;font-weight:600;letter-spacing:-.01em;}
+.tb-title{font-size:11px;opacity:.75;margin-left:2px;}
+.tb-search{flex:1;max-width:380px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);border-radius:4px;display:flex;align-items:center;padding:0 10px;height:28px;gap:6px;color:rgba(255,255,255,.8);font-size:12px;}
+.tb-search input{background:transparent;border:none;outline:none;color:white;font-size:12px;flex:1;font-family:inherit;}
+.tb-search input::placeholder{color:rgba(255,255,255,.6);}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:12px;opacity:.85;}
+.tb-avatar{width:26px;height:26px;border-radius:50%;background:#fff;color:#0F6CBD;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+
+/* ── THREE-PANE LAYOUT ── */
+.panes{display:grid;grid-template-columns:200px 320px 1fr;flex:1;overflow:hidden;}
+
+/* ── LEFT: Folder nav ── */
+.nav{background:#f5f5f5;border-right:1px solid #e0e0e0;overflow-y:auto;padding:8px 0;}
+.nav-section{padding:2px 0;}
+.nav-section-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#919191;padding:6px 14px 2px;}
+.nav-item{display:flex;align-items:center;gap:8px;padding:6px 14px;cursor:pointer;border-radius:0;font-size:13px;color:#323232;transition:background .1s;}
+.nav-item:hover{background:#e8e8e8;}
+.nav-item.active{background:#DEECF9;color:#0F6CBD;font-weight:600;}
+.nav-icon{font-size:14px;width:18px;text-align:center;flex-shrink:0;}
+.nav-count{margin-left:auto;background:#0F6CBD;color:white;font-size:9px;font-weight:700;padding:1px 5px;border-radius:99px;}
+.nav-count.grey{background:#919191;}
+.nav-count.green{background:#107C10;}
+.nav-divider{height:1px;background:#e0e0e0;margin:6px 14px;}
+
+/* ── MIDDLE: Email list ── */
+.list-pane{border-right:1px solid #e0e0e0;display:flex;flex-direction:column;overflow:hidden;background:white;}
+.list-header{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #e8e8e8;flex-shrink:0;}
+.list-header-title{font-size:13px;font-weight:600;color:#323232;}
+.list-header-sort{font-size:11px;color:#919191;}
+.email-list{flex:1;overflow-y:auto;}
+.email-item{padding:10px 12px;border-bottom:1px solid #f0f0f0;cursor:pointer;position:relative;transition:background .1s;}
+.email-item:hover{background:#f5f5f5;}
+.email-item.selected{background:#DEECF9 !important;border-left:3px solid #0F6CBD;}
+.email-item.unread .ei-sender{font-weight:700;}
+.email-item.unread .ei-subject{font-weight:600;}
+.ei-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1px;}
+.ei-sender{font-size:12px;color:#1a1a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;}
+.ei-time{font-size:10px;color:#919191;flex-shrink:0;margin-left:6px;}
+.ei-subject{font-size:12px;color:#323232;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px;}
+.ei-preview{font-size:11px;color:#919191;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px;}
+.ei-badge{display:inline-flex;align-items:center;gap:5px;border-radius:4px;padding:3px 8px;font-size:10px;font-weight:600;}
+.b-hitl{background:#FDF3F2;color:#BC2F32;border:1px solid #F4ABAB;}
+.b-ready{background:#FFF4CE;color:#835B00;border:1px solid #F4D64A;}
+.b-portal-auto{background:#F5F0FF;color:#7B3FE4;border:1px solid #C5A8E8;}
+.b-portal-manual{background:#EFF6FC;color:#015EA0;border:1px solid #92C5E8;}
+.b-email-comm{background:#FFF4CE;color:#835B00;border:1px solid #F4D64A;}
+.b-manual{background:#F5F5F5;color:#616161;border:1px solid #D8D8D8;}
+.b-filed{background:#DFF6DD;color:#107C10;border:1px solid #92D68C;}
+.b-nofile{background:#F5F5F5;color:#616161;border:1px solid #D8D8D8;}
+.b-multi{background:#FFF4CE;color:#835B00;border:1px solid #F4D64A;}
+
+/* Unread dot */
+.unread-dot{width:6px;height:6px;border-radius:50%;background:#0F6CBD;position:absolute;left:3px;top:50%;transform:translateY(-50%);}
+.email-item.unread{padding-left:14px;}
+
+/* Empty */
+.list-empty{padding:40px 16px;text-align:center;color:#919191;font-size:12px;}
+
+/* ── RIGHT: Reading pane ── */
+.reading-pane{display:flex;flex-direction:column;overflow:hidden;background:white;}
+.rp-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#919191;}
+.rp-empty-icon{font-size:48px;opacity:.4;}
+
+/* Reading pane header */
+.rp-header{padding:14px 20px 10px;border-bottom:1px solid #e8e8e8;flex-shrink:0;}
+.rp-subject{font-size:18px;font-weight:600;color:#1a1a1a;margin-bottom:8px;line-height:1.3;}
+.rp-meta{display:flex;align-items:flex-start;gap:12px;}
+.rp-avatar{width:36px;height:36px;border-radius:50%;background:#0F6CBD;color:white;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.rp-meta-text{flex:1;}
+.rp-from{font-size:12px;font-weight:600;color:#1a1a1a;}
+.rp-fromaddr{font-size:11px;color:#919191;}
+.rp-torow{font-size:11px;color:#919191;margin-top:1px;}
+.rp-time-badge{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;}
+.rp-time{font-size:11px;color:#919191;}
+
+/* AI action banner — replaces note bar */
+.ai-banner{display:flex;align-items:center;gap:8px;padding:7px 20px;font-size:11px;font-weight:600;flex-shrink:0;border-bottom:1px solid;}
+.aib-amber{background:#FFF4CE;border-color:#F4D64A;color:#835B00;}
+.aib-red{background:#FDF3F2;border-color:#F4ABAB;color:#BC2F32;}
+.aib-grey{background:#F5F5F5;border-color:#D8D8D8;color:#616161;}
+.aib-green{background:#DFF6DD;border-color:#92D68C;color:#107C10;}
+.aib-purple{background:#F5F0FF;border-color:#C5A8E8;color:#7B3FE4;}
+.aib-blue{background:#EFF6FC;border-color:#92C5E8;color:#015EA0;}
+
+/* Scrollable body */
+.rp-body{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:12px;}
+
+/* Email body card */
+.email-body-card{background:#fafafa;border:1px solid #e8e8e8;border-radius:6px;overflow:hidden;}
+.ebc-header{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:#f0f0f0;border-bottom:1px solid #e8e8e8;cursor:pointer;}
+.ebc-label{font-size:11px;font-weight:600;color:#616161;}
+.ebc-toggle{font-size:10px;color:#919191;}
+.ebc-body{padding:12px;font-size:12px;color:#323232;line-height:1.7;}
+.att-chip{display:inline-flex;align-items:center;gap:5px;background:white;border:1px solid #e0e0e0;border-radius:4px;padding:4px 8px;font-size:11px;color:#323232;margin-top:8px;margin-right:4px;}
+
+/* Action strip */
+.action-strip{background:white;border-top:1px solid #e8e8e8;padding:10px 20px;display:flex;gap:6px;flex-shrink:0;align-items:center;flex-wrap:wrap;}
+.btn{padding:6px 14px;border-radius:4px;border:none;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;transition:filter .1s;}
+.btn:hover{filter:brightness(.93);}
+.btn-primary{background:#0F6CBD;color:white;}
+.btn-amber{background:white;color:#835B00;border:1px solid #F4D64A;}
+.btn-secondary{background:white;color:#323232;border:1px solid #D8D8D8;}
+.btn-red{background:white;color:#BC2F32;border:1px solid #F4ABAB;}
+.btn-purple{background:#7B3FE4;color:white;}
+.btn-cyan{background:#015EA0;color:white;}
+
+/* Reject inline */
+.reject-inline{display:none;align-items:center;gap:6px;}
+.reject-inline.open{display:flex;}
+.rej-sel{padding:5px 8px;border:1px solid #D8D8D8;border-radius:4px;font-size:11px;color:#1a1a1a;background:white;font-family:inherit;}
+.rej-go{padding:5px 10px;background:#BC2F32;color:white;border-radius:4px;border:none;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;}
+
+/* ── AI PANEL CARDS ── */
+.panel-card{background:white;border:1px solid #e8e8e8;border-radius:6px;overflow:hidden;}
+.pc-header{padding:8px 12px;background:#f8f8f8;border-bottom:1px solid #e8e8e8;font-size:11px;font-weight:700;color:#323232;display:flex;align-items:center;gap:6px;}
+
+/* Document viewer */
+.doc-viewer{display:grid;grid-template-columns:72px 1fr;height:240px;}
+.doc-thumbs{border-right:1px solid #e8e8e8;background:#f5f5f5;padding:8px 6px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;}
+.doc-thumb{border:1.5px solid #d8d8d8;border-radius:3px;background:white;padding:3px;cursor:pointer;}
+.doc-thumb.active{border-color:#0F6CBD;}
+.doc-thumb-img{width:100%;aspect-ratio:.77;background:#f0f0f0;display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:1px;}
+.tl{height:2.5px;background:#d1d5db;border-radius:1px;}.tl.s{width:50%;}.tl.m{width:72%;}.tl.f{width:100%;}.tl.dark{background:#9ca3af;}
+.doc-thumb-num{font-size:8px;color:#919191;text-align:center;margin-top:2px;}
+.doc-content{overflow-y:auto;padding:12px;font-size:11px;color:#323232;line-height:1.8;}
+.doc-title{font-size:13px;font-weight:700;text-align:center;color:#1a1a1a;margin-bottom:8px;}
+.doc-date{text-align:right;font-size:10px;color:#616161;margin-bottom:4px;}
+.doc-hl{background:#FFF4CE;border-radius:2px;padding:0 2px;font-weight:700;color:#835B00;}
+.doc-sig{margin-top:10px;border-top:1px solid #e8e8e8;padding-top:6px;font-size:10px;color:#616161;}
+
+/* Doc tabs */
+.doc-tabs{display:flex;border-bottom:1px solid #e8e8e8;background:#f8f8f8;}
+.dtab{padding:7px 14px;font-size:11px;font-weight:600;color:#616161;cursor:pointer;border-bottom:2px solid transparent;}
+.dtab.active{color:#0F6CBD;border-bottom-color:#0F6CBD;background:white;}
+.doc-tab-panel{display:none;}.doc-tab-panel.active{display:block;}
+.doc-tab-panel.flex-col{display:none;flex-direction:column;gap:10px;padding:12px;}
+.doc-tab-panel.flex-col.active{display:flex;}
+
+/* AI Analysis grid */
+.analysis-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:#e8e8e8;border:1px solid #e8e8e8;border-radius:5px;overflow:hidden;margin-bottom:10px;}
+.ag-cell{background:white;padding:8px 10px;}
+.ag-cell.full{grid-column:1/-1;}
+.ag-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#919191;margin-bottom:2px;}
+.ag-val{font-size:12px;font-weight:600;color:#1a1a1a;}
+.ag-val.green{color:#107C10;}.ag-val.amber{color:#835B00;}
+.conf-bar{height:4px;background:#e8e8e8;border-radius:2px;margin-top:4px;overflow:hidden;}
+.conf-fill{height:100%;border-radius:2px;}
+
+/* Filing section */
+.filing-rows{display:flex;flex-direction:column;}
+.filing-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid #f0f0f0;}
+.filing-row:last-child{border-bottom:none;}
+.fr-tag{font-size:9px;font-weight:700;padding:2px 6px;border-radius:99px;flex-shrink:0;}
+.fr-main{background:#E1DFFF;color:#3B3A9C;}
+.fr-related{background:#f0f0f0;color:#616161;}
+.fr-file{font-size:11px;font-weight:600;color:#1a1a1a;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fr-arr{color:#d8d8d8;font-size:11px;}
+.fr-sect{font-size:10px;font-weight:600;color:#0F6CBD;flex-shrink:0;}
+
+/* Reasoning */
+.reasoning{background:#f8f8f8;border:1px solid #e8e8e8;border-radius:5px;padding:8px 12px;font-size:11px;color:#616161;line-height:1.6;}
+.reasoning-lbl{font-size:10px;font-weight:700;color:#323232;margin-bottom:3px;}
+
+/* HITL */
+.missing-f{background:#FDF3F2;border:1px solid #F4ABAB;border-radius:6px;padding:10px 12px;margin-bottom:6px;}
+.mf-name{font-size:11px;font-weight:700;color:#BC2F32;margin-bottom:3px;}
+.mf-why{font-size:10px;color:#832D2F;margin-bottom:6px;line-height:1.4;}
+.mf-sel{width:100%;padding:5px 8px;border:1px solid #F4ABAB;border-radius:4px;font-size:11px;color:#1a1a1a;background:white;font-family:inherit;}
+.ok-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#e8e8e8;border:1px solid #e8e8e8;border-radius:5px;overflow:hidden;}
+.oc{background:#f8f8f8;padding:6px 10px;}.oc-l{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#919191;margin-bottom:1px;}.oc-v{font-size:11px;font-weight:600;color:#1a1a1a;}
+
+/* Multi-attachment pills */
+.att-selector{background:#f8f8f8;border-bottom:1px solid #e8e8e8;padding:8px 20px;flex-shrink:0;}
+.att-sel-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11px;font-weight:600;color:#323232;}
+.att-pills{display:flex;gap:6px;flex-wrap:wrap;}
+.att-pill{display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:4px;border:1.5px solid;cursor:pointer;font-size:11px;font-weight:600;}
+.att-pill.pending{background:#FFF4CE;border-color:#F4D64A;color:#835B00;}
+.att-pill.approved{background:#DFF6DD;border-color:#92D68C;color:#107C10;}
+.att-pill.rejected{background:#f5f5f5;border-color:#d8d8d8;color:#919191;text-decoration:line-through;}
+.att-pill.active{outline:2px solid #0F6CBD;outline-offset:1px;}
+
+/* Upload zone */
+.upload-zone{border:2px dashed #92C5E8;border-radius:6px;padding:16px;text-align:center;background:#f8fbfe;cursor:pointer;}
+.upload-zone:hover{border-color:#0F6CBD;background:#EFF6FC;}
+.upbtn{margin-top:6px;padding:5px 12px;background:#0F6CBD;color:white;border-radius:4px;font-size:11px;font-weight:600;cursor:pointer;border:none;font-family:inherit;}
+.portal-link{display:inline-flex;align-items:center;gap:4px;background:#EFF6FC;border:1px solid #92C5E8;border-radius:4px;padding:3px 8px;font-size:10px;color:#015EA0;font-weight:600;margin-top:4px;cursor:pointer;}
+
+/* Filed / no-file */
+.filed-card{background:#DFF6DD;border:1px solid #92D68C;border-radius:6px;padding:12px;}
+.filed-title{font-size:12px;font-weight:700;color:#107C10;margin-bottom:8px;}
+.filed-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#92D68C;border:1px solid #92D68C;border-radius:5px;overflow:hidden;}
+.fd-cell{background:#DFF6DD;padding:6px 10px;}.fd-cell.full{grid-column:1/-1;}
+.fd-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#107C10;margin-bottom:1px;}
+.fd-val{font-size:11px;font-weight:600;color:#14532d;}
+.nofile-card{background:#f5f5f5;border:1px solid #d8d8d8;border-radius:6px;padding:12px;}
+
+/* Activity */
+.act-item{display:flex;gap:9px;align-items:flex-start;}
+.act-dot{width:7px;height:7px;border-radius:50%;background:#d8d8d8;margin-top:3px;flex-shrink:0;}
+.act-dot.blue{background:#0F6CBD;}.act-dot.green{background:#107C10;}.act-dot.amber{background:#835B00;}
+.act-text{font-size:11px;color:#323232;line-height:1.5;}
+.act-time{font-size:10px;color:#919191;margin-top:1px;}
+
+/* Comm recommendation */
+.comm-rec{background:#f5f0ff;border:1px solid #C5A8E8;border-radius:6px;padding:10px 12px;}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="tb-logo">
+    <div class="tb-logo-icon">✉</div>
+    <span class="tb-app">Outlook</span>
+    <span class="tb-title">Regulatory Inbox</span>
+  </div>
+  <div class="tb-search">
+    <span>🔍</span>
+    <input type="text" placeholder="Search mail and people">
+  </div>
+  <div class="tb-right">
+    <span>Velocity Clinical</span>
+    <div class="tb-avatar">SP</div>
+  </div>
+</div>
+
+<div class="panes">
+
+  <!-- FOLDER NAV -->
+  <div class="nav">
+    <div class="nav-section">
+      <div class="nav-item active" onclick="switchFolder(&#39;inbox&#39;,this)">
+        <span class="nav-icon">📥</span> Inbox
+        <span class="nav-count" id="cnt-inbox">7</span>
+      </div>
+      <div class="nav-item" onclick="">
+        <span class="nav-icon">📤</span> Sent Items
+      </div>
+      <div class="nav-item" onclick="">
+        <span class="nav-icon">📝</span> Drafts
+      </div>
+    </div>
+    <div class="nav-divider"></div>
+    <div class="nav-section">
+      <div class="nav-section-lbl">Regulatory</div>
+      <div class="nav-item" id="nav-filed" onclick="switchFolder(&#39;filed&#39;,this)">
+        <span class="nav-icon">✅</span> Filed
+        <span class="nav-count green" id="cnt-filed">0</span>
+      </div>
+      <div class="nav-item" id="nav-nofile" onclick="switchFolder(&#39;nofile&#39;,this)">
+        <span class="nav-icon">✗</span> No Filing Needed
+        <span class="nav-count grey" id="cnt-nofile">0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- EMAIL LIST -->
+  <div class="list-pane">
+    <div class="list-header">
+      <span class="list-header-title" id="list-title">Inbox</span>
+      <span class="list-header-sort">By date ▾</span>
+    </div>
+    <div class="email-list" id="email-list"><div class="email-item  unread" onclick="selectEmail(&#39;e1&#39;)">
+    <div class="unread-dot"></div>
+    <div class="ei-top"><span class="ei-sender">ACME CRO</span><span class="ei-time">10:30 AM</span></div>
+    <div class="ei-subject">Site Visit Package – ABC123 May 2024</div>
+    <div class="ei-preview">Please find attached the complete site visit package…</div>
+    <div class="ei-badge b-multi">📎 Review &amp; file <span style="opacity:.65;font-weight:400;margin-left:2px">· 0/3 reviewed · 3 attachments</span></div>
+  </div><div class="email-item  unread" onclick="selectEmail(&#39;e2&#39;)">
+    <div class="unread-dot"></div>
+    <div class="ei-top"><span class="ei-sender">ClinTrials Sponsor Portal</span><span class="ei-time">9:45 AM</span></div>
+    <div class="ei-subject">Protocol Amendment 6 – VERTEX-302</div>
+    <div class="ei-preview">A new Protocol Amendment has been posted to the ClinTrials portal…</div>
+    <div class="ei-badge b-ready">🔔 Review &amp; file <span style="opacity:.65;font-weight:400;margin-left:2px">· AI classified · 94%</span></div>
+  </div><div class="email-item  unread" onclick="selectEmail(&#39;e3&#39;)">
+    <div class="unread-dot"></div>
+    <div class="ei-top"><span class="ei-sender">IRB Office – NYU</span><span class="ei-time">9:14 AM</span></div>
+    <div class="ei-subject">IRB Approval – PROT-2024-103 v2</div>
+    <div class="ei-preview">Please find attached the IRB approval letter for Protocol PROT-2024-103…</div>
+    <div class="ei-badge b-hitl">🚩 Input needed <span style="opacity:.65;font-weight:400;margin-left:2px">· 2 fields missing</span></div>
+  </div><div class="email-item  unread" onclick="selectEmail(&#39;e4&#39;)">
+    <div class="unread-dot"></div>
+    <div class="ei-top"><span class="ei-sender">FDA Division of Oncology</span><span class="ei-time">8:50 AM</span></div>
+    <div class="ei-subject">Information Request – IND 123456 Safety Data</div>
+    <div class="ei-preview">The Division of Oncology requests additional safety data within 30 days…</div>
+    <div class="ei-badge b-ready">🔔 Review &amp; file <span style="opacity:.65;font-weight:400;margin-left:2px">· AI classified · 92%</span></div>
+  </div><div class="email-item  unread" onclick="selectEmail(&#39;e4b&#39;)">
+    <div class="unread-dot"></div>
+    <div class="ei-top"><span class="ei-sender">Novartis Clinical Operations</span><span class="ei-time">8:30 AM</span></div>
+    <div class="ei-subject">Query: Dose Escalation Decision – VERTEX-302</div>
+    <div class="ei-preview">Could you confirm the PI's position on the dose escalation decision at the last DMC meeting?</div>
+    <div class="ei-badge b-ready">🔔 Review &amp; file <span style="opacity:.65;font-weight:400;margin-left:2px">· AI classified · 89%</span></div>
+  </div><div class="email-item  unread" onclick="selectEmail(&#39;e5&#39;)">
+    <div class="unread-dot"></div>
+    <div class="ei-top"><span class="ei-sender">FDA CDER eSub Gateway</span><span class="ei-time">7:45 AM</span></div>
+    <div class="ei-subject">IND Action Letter available – IND 123456</div>
+    <div class="ei-preview">An IND Action Letter has been issued for IND 123456 and is available in eSub…</div>
+    <div class="ei-badge b-portal-manual">⬆ Download &amp; upload <span style="opacity:.65;font-weight:400;margin-left:2px">· FDA CDER eSub Gateway</span></div>
+  </div><div class="email-item  unread" onclick="selectEmail(&#39;e6&#39;)">
+    <div class="unread-dot"></div>
+    <div class="ei-top"><span class="ei-sender">FDA MedWatch</span><span class="ei-time">7:30 AM</span></div>
+    <div class="ei-subject">Safety Report – IND 123456</div>
+    <div class="ei-preview">Attached is the safety report for IND 123456. Response required within 15 days…</div>
+    <div class="ei-badge b-manual">📋 File manually <span style="opacity:.65;font-weight:400;margin-left:2px">· No AI coverage</span></div>
+  </div></div>
+  </div>
+
+  <!-- READING PANE -->
+  <div class="reading-pane" id="reading-pane">
+    <div class="rp-empty">
+      <div class="rp-empty-icon">📩</div>
+      <div style="font-size:13px;font-weight:600">No message selected</div>
+      <div style="font-size:11px">Click an email to read it</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const emails = [
+  {
+    id:'e1', folder:'inbox', type:'multi-attachment',
+    sender:'ACME CRO', senderEmail:'cro-team@acmecro.com', time:'10:30 AM',
+    subject:'Site Visit Package – ABC123 May 2024',
+    preview:'Please find attached the complete site visit package…',
+    body:'Dear Regulatory Team,<br><br>Please find attached the complete site visit package for study <strong>ABC123</strong> following the monitoring visit conducted May 15–16, 2024.<br><br>All three documents require filing in the respective sections of your eReg system.<br><br>Regards,<br>ACME CRO — Clinical Operations',
+    attachments:[
+      {
+        id:'a1', filename:'MVL_ABC123_SiteVisit_2024-05-20.pdf', status:'pending', conf:96, isMain:true,
+        docType:'Monitoring Visit Letter', study:'ABC123', protocol:'Version 2.0',
+        section:'5.3 — Monitoring Visit Letters', signers:'Principal Investigator',
+        reasoning:'Document contains monitoring visit language, site visit date May 15–16, and CRA signature from ACME CRO.',
+        relatedDocs:[{filename:'SiteVisit_SignInSheet_2024-05-20.pdf', section:'5.3 — Monitoring Visit Letters'}],
+        docContent:{title:'MONITORING VISIT LETTER',date:'Date: May 20, 2024',
+          body:'To,<br>Principal Investigator, ABC123 Study<br>Westside Medical Center<br><br>Dear Investigator,<br><br>A monitoring visit for the above study was conducted on <span class="doc-hl">May 15–16, 2024</span>. Please see the attached monitoring report.',
+          sig:'Clinical Research Associate<br><strong>ACME CRO</strong>'}
+      },
+      {
+        id:'a2', filename:'IRB_Approval_ABC123_Jun2024.pdf', status:'pending', conf:91, isMain:false,
+        docType:'IRB Document', study:'ABC123', protocol:'Version 2.0',
+        section:'3.1 — IRB Approvals', signers:'Principal Investigator, IRB Coordinator',
+        reasoning:'Document header contains IRB approval language, study ABC123 identified, approval date June 2024.',
+        relatedDocs:[],
+        docContent:{title:'IRB APPROVAL LETTER',date:'Date: June 3, 2024',
+          body:'To: Principal Investigator<br>Study: <span class="doc-hl">ABC123</span><br><br>The Institutional Review Board has reviewed and approved the above-referenced protocol. This approval is valid for one year.',
+          sig:'IRB Chair<br><strong>Boston Medical IRB</strong>'}
+      },
+      {
+        id:'a3', filename:'Training_Cert_DrSmith_GCP.pdf', status:'pending', conf:88, isMain:false,
+        docType:'Training Certificate', study:'ABC123', protocol:'Version 2.0',
+        section:'8.2 — Training Records', signers:'None required',
+        reasoning:'GCP training certificate for Dr. Smith. Study ABC123 referenced on certificate.',
+        relatedDocs:[],
+        docContent:{title:'GCP TRAINING CERTIFICATE',date:'Date: May 30, 2024',
+          body:'This certifies that <span class="doc-hl">Dr. James Smith</span> has successfully completed Good Clinical Practice (GCP) training (ICH E6(R2)).<br><br>Study: <span class="doc-hl">ABC123</span>',
+          sig:'Training Director<br><strong>Clinical Training Institute</strong>'}
+      }
+    ]
+  },
+  {
+    id:'e2', folder:'inbox', type:'ready', conf:94,
+    sender:'ClinTrials Sponsor Portal', senderEmail:'noreply@clintrials.com', time:'9:45 AM',
+    subject:'Protocol Amendment 6 – VERTEX-302',
+    preview:'A new Protocol Amendment has been posted to the ClinTrials portal…',
+    body:'Dear Regulatory Team,<br><br>A new document has been posted to your ClinTrials portal for <strong>VERTEX-302</strong>.<br><br><strong>Document:</strong> Protocol Amendment No. 6<br><strong>Study:</strong> VERTEX-302<br><strong>Posted:</strong> June 17, 2026<br><br>The agent has retrieved the document automatically and classified it for your review.',
+    docFetched:'Protocol_Amendment_6_VERTEX-302.pdf',
+    portalName:'ClinTrials Sponsor Portal',
+    docType:'Protocol Amendment', study:'VERTEX-302', protocol:'Version 2.0',
+    section:'2.3 — Protocol Amendments', signers:'Principal Investigator, Medical Monitor',
+    reasoning:'Filename and document title confirm Protocol Amendment. Study VERTEX-302 confirmed in header. Amendment number 6 detected.',
+    relatedDocs:[{filename:'CoverLetter_PA6_VERTEX302.pdf', section:'8.1 — Correspondence'}],
+    docContent:{title:'PROTOCOL AMENDMENT NO. 6',date:'Date: June 17, 2026',
+      body:'Study: <span class="doc-hl">VERTEX-302</span> &nbsp;|&nbsp; Sponsor: Novartis<br><br>This amendment modifies eligibility criteria in Section 5.2. Patients with a prior diagnosis of controlled hypertension are now eligible provided all other criteria are met.',
+      sig:'Medical Monitor<br><strong>Novartis Clinical Operations</strong>'}
+  },
+  {
+    id:'e3', folder:'inbox', type:'hitl',
+    sender:'IRB Office – NYU', senderEmail:'irb@nyu.edu', time:'9:14 AM',
+    subject:'IRB Approval – PROT-2024-103 v2',
+    preview:'Please find attached the IRB approval letter for Protocol PROT-2024-103…',
+    body:'Dear Regulatory Team,<br><br>Please find attached the <strong>IRB approval letter</strong> for Protocol PROT-2024-103, Version 2.<br><br>This approval is effective immediately and supersedes the previous approval dated January 2024.<br><br>Regards,<br>IRB Office, NYU Langone',
+    attachment:'IRB_Approval_PROT-2024-103_v2.pdf',
+    missingFields:[
+      {icon:'🔢',name:'Study',reason:'"PROT-2024-103" not found in eReg — select the correct study:',
+        options:['— Select study —','VERTEX-302 (62% match)','ORBIT-55 (38% match)','APEX-101','DELTA-09']},
+      {icon:'📂',name:'eReg Section',reason:'Select filing section:',
+        options:['— Select section —','3.1 — IRB Approvals','3.2 — IRB Correspondence','4.2 — Consent Documents']}
+    ],
+    aiDetermined:[{l:'Document Category',v:'IRB Document'},{l:'Sub-Category',v:'Continuing Review Approval'},{l:'Version',v:'Version 2'},{l:'Date',v:'June 10, 2026'}]
+  },
+  {
+    id:'e4', folder:'inbox', type:'email-comm', conf:92,
+    sender:'FDA Division of Oncology', senderEmail:'cder-oncology@fda.hhs.gov', time:'8:50 AM',
+    subject:'Information Request – IND 123456 Safety Data',
+    preview:'The Division of Oncology requests additional safety data within 30 days…',
+    body:'Dear Sponsor,<br><br>The Division of Oncology requests additional safety data for <strong>IND 123456</strong> as outlined in our previous correspondence.<br><br>Please submit the requested data within <strong>30 days</strong> of the date of this letter. Failure to respond may result in a clinical hold.<br><br>Regards,<br>FDA Division of Oncology',
+    docType:'Inbound Correspondence', study:'IND 123456', protocol:'N/A',
+    section:'8.1 — Correspondence & Communications',
+    commFrom:'FDA Division of Oncology', commTo:'Regulatory Affairs Team',
+    signers:'None required',
+    reasoning:'Email is from a regulatory authority (FDA). Content is an information request referencing IND 123456. Should be filed as inbound regulatory correspondence.'
+  },
+  // Sponsor query — email-comm with folder selection
+  {
+    id:'e4b', folder:'inbox', type:'email-comm', conf:89,
+    sender:'Novartis Clinical Operations', senderEmail:'clinops@novartis.com', time:'8:30 AM',
+    subject:'Query: Dose Escalation Decision – VERTEX-302',
+    preview:'Could you confirm the PI\'s position on the dose escalation decision at the last DMC meeting?',
+    body:'Dear Regulatory Team,<br><br>Could you please confirm the Principal Investigator\'s position on the dose escalation decision discussed at the last <strong>Data Monitoring Committee</strong> meeting for <strong>VERTEX-302</strong>?<br><br>We would like to ensure alignment before proceeding with the next cohort. Please respond at your earliest convenience.<br><br>Regards,<br>Novartis Clinical Operations',
+    docType:'Inbound Correspondence', study:'VERTEX-302', protocol:'Version 2.0',
+    section:'8.1 — Correspondence & Communications',
+    commFrom:'Novartis Clinical Operations', commTo:'Regulatory Affairs Team',
+    signers:'None required',
+    commFolderOptions:[
+      {value:'8.1 — Correspondence & Communications', note:'General sponsor communication (recommended)'},
+      {value:'5.5 — DMC Records & Communications', note:'If related to DMC decision documentation'},
+      {value:'2.4 — Protocol-Related Correspondence', note:'If this triggers a protocol action'}
+    ],
+    reasoning:'Email is from sponsor (Novartis). Content is a query about a DMC decision for VERTEX-302. Multiple sections may apply — confirm with context.'
+  },
+  {
+    id:'e5', folder:'inbox', type:'portal-manual',
+    sender:'FDA CDER eSub Gateway', senderEmail:'esubgateway@fda.hhs.gov', time:'7:45 AM',
+    subject:'IND Action Letter available – IND 123456',
+    preview:'An IND Action Letter has been issued for IND 123456 and is available in eSub…',
+    body:'Dear IND Holder,<br><br>An <strong>IND Action Letter</strong> has been issued for <strong>IND 123456</strong> and is now available in the FDA CDER eSub Gateway.<br><br>Please log in to the eSub Gateway to review and download the letter.',
+    portalName:'FDA CDER eSub Gateway',
+    agentNote:'Requires two-factor government authentication — agent cannot access.'
+  },
+  {
+    id:'e6', folder:'inbox', type:'manual',
+    sender:'FDA MedWatch', senderEmail:'medwatch@fda.hhs.gov', time:'7:30 AM',
+    subject:'Safety Report – IND 123456',
+    preview:'Attached is the safety report for IND 123456. Response required within 15 days…',
+    body:'Dear IND Holder,<br><br>Attached is the safety report for <strong>IND 123456</strong>. A response is required within <strong>15 days</strong> of this letter.<br><br>Regards,<br>FDA MedWatch',
+    attachment:'SafetyReport_IND123456.pdf'
+  }
+];
+
+let selectedId=null, currentFolder='inbox', activeAttachment=null;
+
+// ── BADGE ─────────────────────────────────────────────────────────────────────
+function badgeData(e) {
+  if (e.folder==='filed')  return ['b-filed', '✅', `Filed · ${e.filedDetails?.study||''}`, e.filedDetails?.section||''];
+  if (e.folder==='nofile') return ['b-nofile', '✗', 'No filing needed', e.rejectReason||''];
+  if (e.type==='multi-attachment') {
+    const total=e.attachments.length, done=e.attachments.filter(a=>a.status!=='pending').length;
+    return ['b-multi','📎', done===total?'All reviewed — file':'Review & file', `${done}/${total} reviewed · ${total} attachments`];
+  }
+  const m={
+    hitl:      ['b-hitl','🚩','Input needed','2 fields missing'],
+    ready:     ['b-ready','🔔','Review & file',`AI classified · ${e.conf}%`],
+    'portal-auto':  ['b-portal-auto','🤖','Review & file',`Fetched from ${e.portalName}`],
+    'portal-manual':['b-portal-manual','⬆','Download & upload',e.portalName||''],
+    'email-comm':   ['b-ready','🔔','Review & file',`AI classified · ${e.conf}%`],
+    manual:    ['b-manual','📋','File manually','No AI coverage']
+  };
+  return m[e.type]||m.manual;
+}
+
+function badgeHTML(e) {
+  const [cls,icon,main,sub]=badgeData(e);
+  return `<div class="ei-badge ${cls}">${icon} ${main} <span style="opacity:.65;font-weight:400;margin-left:2px">· ${sub}</span></div>`;
+}
+
+function bannerClass(e) {
+  if (e.type==='hitl') return 'aib-red';
+  if (e.type==='manual') return 'aib-grey';
+  if (e.type==='portal-manual') return 'aib-blue';
+  if (e.folder==='filed') return 'aib-green';
+  return 'aib-amber';
+}
+function bannerText(e) {
+  const m={
+    hitl:'🚩 Input needed — 2 fields missing. Select to file.',
+    ready:'🔔 Review document and file.',
+    'portal-auto':'🔔 Review document and file.',
+    'portal-manual':'⬆ Download from portal and upload here.',
+    'email-comm':'🔔 Review and file.',
+    manual:'📋 File in eReg, then mark done here.'
+  };
+  return m[e.type]||'';
+}
+
+function counts() {
+  ['inbox','filed','nofile'].forEach(f=>{const el=document.getElementById('cnt-'+f);if(el)el.textContent=emails.filter(e=>e.folder===f).length;});
+}
+
+function renderList() {
+  const list=document.getElementById('email-list');
+  const es=emails.filter(e=>e.folder===currentFolder);
+  document.getElementById('list-title').textContent=currentFolder==='inbox'?'Inbox':currentFolder==='filed'?'Filed':'No Filing Needed';
+  if(!es.length){list.innerHTML=`<div class="list-empty">${currentFolder==='filed'?'No filed emails yet':currentFolder==='nofile'?'No rejected emails yet':'No emails'}</div>`;counts();return;}
+  list.innerHTML=es.map(e=>`<div class="email-item ${e.id===selectedId?'selected':''} ${e.folder==='inbox'?'unread':''}" onclick="selectEmail('${e.id}')">
+    ${e.folder==='inbox'?'<div class="unread-dot"></div>':''}
+    <div class="ei-top"><span class="ei-sender">${e.sender}</span><span class="ei-time">${e.time}</span></div>
+    <div class="ei-subject">${e.subject}</div>
+    <div class="ei-preview">${e.preview}</div>
+    ${badgeHTML(e)}
+  </div>`).join('');
+  counts();
+}
+
+function switchFolder(f, el) {
+  currentFolder=f; selectedId=null; activeAttachment=null;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+  renderList();
+  document.getElementById('reading-pane').innerHTML=`<div class="rp-empty"><div class="rp-empty-icon">${f==='filed'?'✅':f==='nofile'?'✗':'📩'}</div><div style="font-size:13px;font-weight:600">No message selected</div><div style="font-size:11px">Click an email to read it</div></div>`;
+}
+
+function selectEmail(id) {
+  selectedId=id; activeAttachment=null;
+  renderList();
+  renderReading(emails.find(x=>x.id===id));
+}
+
+// ── READING PANE ──────────────────────────────────────────────────────────────
+function renderReading(e) {
+  const rp=document.getElementById('reading-pane');
+  const initials=e.sender.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  const header=`<div class="rp-header">
+    <div class="rp-subject">${e.subject}</div>
+    <div class="rp-meta">
+      <div class="rp-avatar">${initials}</div>
+      <div class="rp-meta-text">
+        <div class="rp-from">${e.sender} <span style="font-weight:400;color:#919191">&lt;${e.senderEmail||''}&gt;</span></div>
+        <div class="rp-torow">To: Regulatory Team &lt;regteam@velocity.com&gt;</div>
+      </div>
+      <div class="rp-time-badge"><span class="rp-time">${e.time}, Today</span>${badgeHTML(e)}</div>
+    </div>
+  </div>`;
+
+  if (e.folder==='filed')  { renderFiled(e,rp,header); return; }
+  if (e.folder==='nofile') { renderNoFile(e,rp,header); return; }
+  if (e.type==='multi-attachment') { renderMulti(e,rp,header); return; }
+  if (e.type==='hitl')             { renderHITL(e,rp,header); return; }
+  if (e.type==='email-comm')       { renderEmailComm(e,rp,header); return; }
+  if (e.type==='portal-manual')    { renderPortalManual(e,rp,header); return; }
+  if (e.type==='manual')           { renderManual(e,rp,header); return; }
+  renderReadyDoc(e,rp,header);
+}
+
+// ── ORIGINAL MESSAGE CARD ─────────────────────────────────────────────────────
+function origCard(e) {
+  const atts = (e.attachments||[]).map(a=>`<span class="att-chip">📎 ${a.filename}</span>`).join('')
+    || (e.attachment?`<span class="att-chip">📎 ${e.attachment}</span>`:''
+    || (e.docFetched?`<span class="att-chip">📎 ${e.docFetched} <span style="font-size:10px;color:#919191">(agent retrieved)</span></span>`:''));
+  return `<div class="email-body-card">
+    <div class="ebc-header"><span class="ebc-label">✉ Original Message</span></div>
+    <div class="ebc-body">${e.body||''}${atts?`<div style="margin-top:8px">${atts}</div>`:''}</div>
+  </div>`;
+}
+
+// ── DOCUMENT VIEWER ───────────────────────────────────────────────────────────
+function docViewer(att) {
+  const conf=att.conf||0;
+  const confColor=conf>=90?'green':conf>=75?'amber':'';
+  const confFillColor=conf>=90?'#107C10':conf>=75?'#835B00':'#BC2F32';
+  const dc=att.docContent||{title:'DOCUMENT',date:'',body:'',sig:''};
+  const thumbs=[1,2,3].map((n,i)=>i===0
+    ?`<div class="doc-thumb active"><div class="doc-thumb-img"><div class="tl dark f"></div><div class="tl dark m"></div><div class="tl f"></div><div class="tl m"></div><div class="tl s"></div><div class="tl f"></div><div class="tl m"></div></div><div class="doc-thumb-num">${n}</div></div>`
+    :`<div class="doc-thumb"><div class="doc-thumb-img"><div class="tl f"></div><div class="tl m"></div><div class="tl f"></div><div class="tl s"></div><div class="tl m"></div></div><div class="doc-thumb-num">${n}</div></div>`
+  ).join('');
+
+  const filingRows=[
+    `<div class="filing-row"><span class="fr-tag fr-main">Main</span><span class="fr-file">📄 ${att.filename}</span><span class="fr-arr">→</span><span class="fr-sect">${att.section}</span></div>`,
+    ...(att.relatedDocs||[]).map(r=>`<div class="filing-row"><span class="fr-tag fr-related">Related</span><span class="fr-file">📄 ${r.filename}</span><span class="fr-arr">→</span><span class="fr-sect">${r.section}</span></div>`)
+  ].join('');
+
+  return `<div class="panel-card">
+    <div class="doc-tabs">
+      <div class="dtab active" onclick="switchDTab(this,'dprev-${att.id}')">Document Preview</div>
+      <div class="dtab" onclick="switchDTab(this,'danal-${att.id}')">AI Analysis</div>
+      <div class="dtab" onclick="switchDTab(this,'dact-${att.id}')">Activity</div>
+    </div>
+    <div id="dprev-${att.id}" class="doc-tab-panel active">
+      <div class="doc-viewer">
+        <div class="doc-thumbs">${thumbs}</div>
+        <div class="doc-content">
+          <div class="doc-title">${dc.title}</div>
+          <div class="doc-date">${dc.date}</div>
+          <div>${dc.body}</div>
+          <div class="doc-sig">${dc.sig}</div>
+        </div>
+      </div>
+    </div>
+    <div id="danal-${att.id}" class="doc-tab-panel flex-col">
+      <div class="analysis-grid">
+        <div class="ag-cell"><div class="ag-lbl">Document Type</div><div class="ag-val">${att.docType||'—'}</div></div>
+        <div class="ag-cell"><div class="ag-lbl">Study</div><div class="ag-val">${att.study||'—'}</div></div>
+        <div class="ag-cell"><div class="ag-lbl">Protocol</div><div class="ag-val">${att.protocol||'—'}</div></div>
+        <div class="ag-cell full"><div class="ag-lbl">Filing Location</div><div class="ag-val">${att.section||'—'}</div></div>
+        <div class="ag-cell"><div class="ag-lbl">Required Signers</div><div class="ag-val" style="font-size:11px">${att.signers||'None'}</div></div>
+        <div class="ag-cell"><div class="ag-lbl">Confidence</div><div class="ag-val ${confColor}">${conf}%</div><div class="conf-bar"><div class="conf-fill" style="width:${conf}%;background:${confFillColor}"></div></div></div>
+      </div>
+      <div class="panel-card" style="border-radius:5px"><div class="pc-header">📁 Filing Destination</div><div class="filing-rows">${filingRows}</div></div>
+      <div class="reasoning"><div class="reasoning-lbl">AI Reasoning</div>${att.reasoning||'—'}</div>
+    </div>
+    <div id="dact-${att.id}" class="doc-tab-panel flex-col">
+      <div class="act-item"><div class="act-dot blue"></div><div><div class="act-text">AI classified as <strong>${att.docType}</strong> — ${conf}% confidence</div><div class="act-time">${now()}</div></div></div>
+      <div class="act-item"><div class="act-dot amber"></div><div><div class="act-text">Added to regulatory review queue</div><div class="act-time">${now()}</div></div></div>
+      ${att.status!=='pending'?`<div class="act-item"><div class="act-dot green"></div><div><div class="act-text">Marked as <strong>${att.status}</strong> by You</div><div class="act-time">${now()}</div></div></div>`:''}
+    </div>
+  </div>`;
+}
+
+function switchDTab(el, id) {
+  const card=el.closest('.panel-card');
+  card.querySelectorAll('.dtab').forEach(t=>t.classList.remove('active'));
+  card.querySelectorAll('.doc-tab-panel').forEach(t=>{t.classList.remove('active');});
+  el.classList.add('active');
+  const t=document.getElementById(id); if(t) t.classList.add('active');
+}
+
+// ── READY DOC ─────────────────────────────────────────────────────────────────
+function renderReadyDoc(e, rp, header) {
+  const attObj={id:e.id,filename:e.docFetched||e.attachment||'Document.pdf',conf:e.conf,status:'pending',docType:e.docType,study:e.study,protocol:e.protocol,section:e.section,signers:e.signers,reasoning:e.reasoning,relatedDocs:e.relatedDocs||[],docContent:e.docContent};
+  rp.innerHTML=`${header}<div class="ai-banner aib-amber">🔔 Review document and file.</div>
+    <div class="rp-body">${origCard(e)}${docViewer(attObj)}</div>
+    <div class="action-strip">
+      <button class="btn btn-primary" onclick="fileReady('${e.id}')">✓ Approve & File</button>
+      <button class="btn btn-amber">✏ Correct</button>
+      <button class="btn btn-secondary" onclick="toggleReject('rej-${e.id}')">✗ Reject</button>
+      <div class="reject-inline" id="rej-${e.id}">
+        <select class="rej-sel" id="rejsel-${e.id}"><option value="">Reason…</option><option>Duplicate — already filed</option><option>Superseded by newer version</option><option>Not for our organisation</option><option>Not a regulatory document</option></select>
+        <button class="rej-go" onclick="confirmReject('${e.id}')">Confirm</button>
+      </div>
+    </div>`;
+}
+
+// ── MULTI ATTACHMENT ──────────────────────────────────────────────────────────
+function renderMulti(e, rp, header) {
+  if(!activeAttachment) activeAttachment=e.attachments[0].id;
+  const att=e.attachments.find(a=>a.id===activeAttachment);
+  const total=e.attachments.length, done=e.attachments.filter(a=>a.status!=='pending').length, allDone=done===total;
+
+  const pills=e.attachments.map(a=>`<div class="att-pill ${a.status} ${a.id===activeAttachment?'active':''}" onclick="switchAtt('${e.id}','${a.id}')">
+    ${a.status==='approved'?'✅':a.status==='rejected'?'✗':'📄'}
+    ${a.filename.split('_').slice(0,2).join('…').slice(0,24)}
+  </div>`).join('');
+
+  rp.innerHTML=`${header}<div class="ai-banner aib-amber">📎 3 attachments — review each and file.</div>
+    <div class="att-selector">
+      <div class="att-sel-top"><span>Attachments</span><span style="color:#919191">${done} of ${total} reviewed</span></div>
+      <div class="att-pills">${pills}</div>
+    </div>
+    <div class="rp-body">${origCard(e)}${docViewer(att)}</div>
+    <div class="action-strip">
+      ${att.status!=='pending'
+        ? `<span style="font-size:12px;font-weight:600;color:${att.status==='approved'?'#107C10':'#919191'}">${att.status==='approved'?'✅ Approved':'✗ Rejected'}</span><button class="btn btn-secondary" style="margin-left:6px" onclick="undoAtt('${e.id}','${att.id}')">Undo</button>`
+        : `<button class="btn btn-primary" onclick="approveAtt('${e.id}','${att.id}')">✓ Approve & File</button>
+           <button class="btn btn-amber">✏ Correct</button>
+           <button class="btn btn-secondary" onclick="toggleReject('rej-multi')">✗ Reject</button>
+           <div class="reject-inline" id="rej-multi">
+             <select class="rej-sel" id="rejsel-multi"><option value="">Reason…</option><option>Duplicate — already filed</option><option>Superseded</option><option>Not for our organisation</option><option>Not a regulatory document</option></select>
+             <button class="rej-go" onclick="rejectAtt('${e.id}','${att.id}')">Confirm</button>
+           </div>`
+      }
+      ${allDone?`<button class="btn btn-primary" style="margin-left:auto" onclick="finalizeMulti('${e.id}')">Move to Filed →</button>`:''}
+    </div>`;
+}
+
+// ── EMAIL COMM ────────────────────────────────────────────────────────────────
+function renderEmailComm(e, rp, header) {
+  const attObj={id:e.id,filename:`Email — ${e.subject}.pdf`,conf:e.conf,status:'pending',docType:e.docType,study:e.study,protocol:e.protocol,section:e.section,signers:e.signers,reasoning:e.reasoning,relatedDocs:[],docContent:{title:'INBOUND CORRESPONDENCE',date:`Date: Today`,body:`From: <span class="doc-hl">${e.commFrom}</span><br>To: ${e.commTo}<br><br>${e.body}`,sig:''}};
+
+  // Folder selection UI — shown when AI has multiple options or always for comm
+  const hasFolderOptions = e.commFolderOptions && e.commFolderOptions.length > 1;
+  const folderPickerHTML = hasFolderOptions
+    ? `<div class="comm-rec" style="padding:0;overflow:hidden;">
+        <div style="padding:8px 12px;font-size:11px;font-weight:700;color:#7B3FE4;border-bottom:1px solid #ddd6fe;background:#f5f0ff">📁 Select communication folder</div>
+        <div style="padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
+          <div style="font-size:10px;color:#5b21b6;margin-bottom:2px">AI recommends the first option — confirm or change:</div>
+          ${e.commFolderOptions.map((opt,i)=>`
+            <label style="display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border-radius:5px;border:1.5px solid ${i===0?'#7B3FE4':'#e0e0e0'};background:${i===0?'#f5f0ff':'white'};cursor:pointer;">
+              <input type="radio" name="comm-folder-${e.id}" value="${opt.value}" ${i===0?'checked':''} style="margin-top:2px;accent-color:#7B3FE4"/>
+              <div>
+                <div style="font-size:11px;font-weight:600;color:#1a1a1a">${opt.value}</div>
+                <div style="font-size:10px;color:#919191">${opt.note}</div>
+              </div>
+            </label>`).join('')}
+        </div>
+      </div>`
+    : `<div class="comm-rec">
+        <div style="font-size:11px;font-weight:700;color:#7B3FE4;margin-bottom:4px">AI Recommendation</div>
+        <div style="font-size:11px;color:#5b21b6;line-height:1.5">From <strong>${e.commFrom}</strong> — file as <strong>inbound correspondence</strong> in <strong>${e.section}</strong> (${e.conf}% confidence). Email will be converted to PDF automatically.</div>
+      </div>`;
+
+  rp.innerHTML=`${header}<div class="ai-banner aib-amber">🔔 Review and file.</div>
+    <div class="rp-body">
+      ${origCard(e)}
+      ${folderPickerHTML}
+      ${docViewer(attObj)}
+    </div>
+    <div class="action-strip">
+      <button class="btn btn-primary" onclick="fileEmailComm('${e.id}')">✓ Approve & File</button>
+      <button class="btn btn-amber">✏ Correct</button>
+      <button class="btn btn-secondary" onclick="toggleReject('rej-${e.id}')">✗ Reject</button>
+      <div class="reject-inline" id="rej-${e.id}">
+        <select class="rej-sel" id="rejsel-${e.id}"><option value="">Reason…</option><option>Duplicate — already filed</option><option>Not a regulatory document</option><option>Not for our organisation</option></select>
+        <button class="rej-go" onclick="confirmReject('${e.id}')">Confirm</button>
+      </div>
+    </div>`;
+}
+
+// ── HITL ──────────────────────────────────────────────────────────────────────
+function renderHITL(e, rp, header) {
+  rp.innerHTML=`${header}<div class="ai-banner aib-red">🚩 Input needed — 2 fields missing. Select to file.</div>
+    <div class="rp-body">
+      ${origCard(e)}
+      <div class="panel-card">
+        <div class="pc-header">🚩 Fill in missing fields</div>
+        <div style="padding:12px;display:flex;flex-direction:column;gap:8px;">
+          ${e.missingFields.map((f,i)=>`<div class="missing-f"><div class="mf-name">${f.icon} ${f.name}</div><div class="mf-why">${f.reason}</div><select class="mf-sel" id="mf-${e.id}-${i}">${f.options.map(o=>`<option>${o}</option>`).join('')}</select></div>`).join('')}
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#107C10;margin-top:4px">✓ AI determined — verify</div>
+          <div class="ok-grid">${e.aiDetermined.map(f=>`<div class="oc"><div class="oc-l">${f.l}</div><div class="oc-v">${f.v}</div></div>`).join('')}</div>
+        </div>
+      </div>
+    </div>
+    <div class="action-strip">
+      <button class="btn btn-primary" onclick="fileHITL('${e.id}')">✓ Confirm & File</button>
+      <button class="btn btn-secondary" onclick="toggleReject('rej-${e.id}')">✗ Reject</button>
+      <div class="reject-inline" id="rej-${e.id}">
+        <select class="rej-sel" id="rejsel-${e.id}"><option value="">Reason…</option><option>Duplicate</option><option>Superseded</option><option>Not for our organisation</option><option>Not a regulatory document</option></select>
+        <button class="rej-go" onclick="confirmReject('${e.id}')">Confirm</button>
+      </div>
+    </div>`;
+}
+
+// ── PORTAL MANUAL ─────────────────────────────────────────────────────────────
+function renderPortalManual(e, rp, header) {
+  rp.innerHTML=`${header}<div class="ai-banner aib-blue">⬆ Download from portal and upload here.</div>
+    <div class="rp-body">
+      ${origCard(e)}
+      <div class="panel-card">
+        <div class="pc-header">⬆ Manual upload required</div>
+        <div style="padding:12px;display:flex;flex-direction:column;gap:10px;">
+          <div style="background:#FFF4CE;border:1px solid #F4D64A;border-radius:5px;padding:8px 12px;font-size:11px;color:#835B00">${e.agentNote}</div>
+          <div style="font-size:11px;color:#323232;display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;gap:8px;align-items:center"><div style="width:18px;height:18px;border-radius:50%;background:#0F6CBD;color:white;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">1</div><div>Download from <strong>${e.portalName}</strong> <a class="portal-link" href="#">🔗 Open portal</a></div></div>
+            <div style="display:flex;gap:8px;align-items:center"><div style="width:18px;height:18px;border-radius:50%;background:#0F6CBD;color:white;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">2</div><div>Upload below</div></div>
+          </div>
+          <div class="upload-zone" id="uz-${e.id}" onclick="simulateUpload('${e.id}')">
+            <div style="font-size:22px;margin-bottom:4px">📤</div>
+            <div style="font-size:12px;font-weight:600;color:#0F6CBD;margin-bottom:2px">Drag and drop or click to upload</div>
+            <div style="font-size:10px;color:#919191">PDF, DOCX · max 50MB</div>
+            <button class="upbtn">Browse</button>
+          </div>
+          <div id="pu-${e.id}"></div>
+        </div>
+      </div>
+    </div>
+    <div class="action-strip" id="fb-${e.id}" style="display:none">
+      <button class="btn btn-primary" onclick="filePortalManual('${e.id}')">✓ Approve & File</button>
+      <button class="btn btn-amber">✏ Correct</button>
+      <button class="btn btn-secondary" onclick="toggleReject('rej-${e.id}')">✗ Reject</button>
+      <div class="reject-inline" id="rej-${e.id}">
+        <select class="rej-sel" id="rejsel-${e.id}"><option value="">Reason…</option><option>Duplicate</option><option>Not for our organisation</option><option>Not a regulatory document</option></select>
+        <button class="rej-go" onclick="confirmReject('${e.id}')">Confirm</button>
+      </div>
+    </div>`;
+}
+
+// ── MANUAL ────────────────────────────────────────────────────────────────────
+const DOC_TYPES=['— Select type —','Monitoring Visit Letter','Protocol Amendment','IRB Document — Approval','IRB Document — Correspondence','Informed Consent Form (ICF)','Training Certificate','Safety Report','IND Action Letter','SOP','Correspondence — Inbound','Correspondence — Outbound','Other'];
+const EREG_SECTIONS=['— Select section —','1.1 — IND Correspondence','1.2 — IND Action Letters','2.3 — Protocol Amendments','3.1 — IRB Approvals','3.2 — IRB Correspondence','4.2 — Consent Documents (ICF)','5.3 — Monitoring Visit Letters','6.4 — Safety Reports','7.1 — SOPs','8.1 — Correspondence & Communications','8.2 — Training Records','8.3 — CVs & Qualifications'];
+const STUDIES=['— Select study —','ABC123','VERTEX-302','ORBIT-55','APEX-101','DELTA-09','IND 123456'];
+
+function renderManual(e, rp, header) {
+  const sel=(id,opts,val='')=>`<select style="width:100%;padding:5px 8px;border:1px solid #D8D8D8;border-radius:4px;font-size:11px;font-family:inherit;background:white" id="${id}">${opts.map(o=>`<option${val&&o===val?' selected':''}>${o}</option>`).join('')}</select>`;
+  rp.innerHTML=`${header}<div class="ai-banner aib-grey">📋 File in eReg, then mark done here.</div>
+    <div class="rp-body">
+      ${origCard(e)}
+      <div class="panel-card">
+        <div class="pc-header">📁 Confirm filing details</div>
+        <div style="padding:12px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <div><div style="font-size:10px;font-weight:600;color:#919191;margin-bottom:2px">Document Type</div>${sel('mft-'+e.id,DOC_TYPES)}</div>
+            <div><div style="font-size:10px;font-weight:600;color:#919191;margin-bottom:2px">Study</div>${sel('mfs-'+e.id,STUDIES)}</div>
+            <div style="grid-column:1/-1"><div style="font-size:10px;font-weight:600;color:#919191;margin-bottom:2px">eReg Section</div>${sel('mfsec-'+e.id,EREG_SECTIONS)}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="action-strip">
+      <button class="btn btn-primary" onclick="fileManual('${e.id}')">✓ Confirm Filed</button>
+      <button class="btn btn-secondary" onclick="toggleReject('rej-${e.id}')">✗ Reject</button>
+      <div class="reject-inline" id="rej-${e.id}">
+        <select class="rej-sel" id="rejsel-${e.id}"><option value="">Reason…</option><option>Duplicate</option><option>Superseded</option><option>Not for our organisation</option><option>Not a regulatory document</option></select>
+        <button class="rej-go" onclick="confirmReject('${e.id}')">Confirm</button>
+      </div>
+    </div>`;
+}
+
+// ── FILED / NO-FILE ───────────────────────────────────────────────────────────
+function renderFiled(e, rp, header) {
+  const d=e.filedDetails||{};
+  rp.innerHTML=`${header}<div class="ai-banner aib-green">✅ Filed in eReg.</div>
+    <div class="rp-body">${origCard(e)}<div class="filed-card"><div class="filed-title">✅ Filed in eReg</div><div class="filed-grid"><div class="fd-cell"><div class="fd-lbl">Study</div><div class="fd-val">${d.study||'—'}</div></div><div class="fd-cell"><div class="fd-lbl">eReg Section</div><div class="fd-val">${d.section||'—'}</div></div><div class="fd-cell"><div class="fd-lbl">Filed by</div><div class="fd-val">${d.by||'—'}</div></div><div class="fd-cell"><div class="fd-lbl">Filed at</div><div class="fd-val">${d.at||'—'}</div></div>${d.source?`<div class="fd-cell full"><div class="fd-lbl">Source</div><div class="fd-val">${d.source}</div></div>`:''}</div></div></div>`;
+}
+function renderNoFile(e, rp, header) {
+  rp.innerHTML=`${header}<div class="rp-body">${origCard(e)}<div class="nofile-card"><div style="font-size:12px;font-weight:700;color:#323232;margin-bottom:4px">✗ No filing needed</div><div style="font-size:11px;color:#616161"><strong>Reason:</strong> ${e.rejectReason||'—'}</div></div></div>`;
+}
+
+// ── ACTION HANDLERS ───────────────────────────────────────────────────────────
+function toggleReject(id) { document.getElementById(id)?.classList.toggle('open'); }
+function now() { return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+
+function finalize(id) {
+  const e=emails.find(x=>x.id===id);
+  currentFolder=e.folder; selectedId=id;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const nav=currentFolder==='filed'?document.getElementById('nav-filed'):currentFolder==='nofile'?document.getElementById('nav-nofile'):null;
+  if(nav) nav.classList.add('active');
+  renderList(); renderReading(e);
+}
+
+function fileReady(id) { const e=emails.find(x=>x.id===id); e.folder='filed'; e.filedDetails={study:e.study||'',section:e.section||'',by:'You',at:now(),source:e.portalName?'Retrieved from '+e.portalName:'Email attachment'}; finalize(id); }
+function fileHITL(id) {
+  const e=emails.find(x=>x.id===id);
+  const s1=document.getElementById(`mf-${id}-0`)?.value; const s2=document.getElementById(`mf-${id}-1`)?.value;
+  if(!s1||s1.startsWith('—')||!s2||s2.startsWith('—')){alert('Please fill in both fields.');return;}
+  e.folder='filed'; e.filedDetails={study:s1.split(' (')[0],section:s2,by:'You',at:now(),source:'Email attachment'}; finalize(id);
+}
+function filePortalManual(id) { const e=emails.find(x=>x.id===id); e.folder='filed'; e.filedDetails={study:'IND 123456',section:'1.2 — IND Correspondence',by:'You',at:now(),source:'Uploaded manually from '+e.portalName}; finalize(id); }
+function fileEmailComm(id) {
+  const e=emails.find(x=>x.id===id);
+  const picked=document.querySelector(`input[name="comm-folder-${id}"]:checked`);
+  const section=picked?picked.value:e.section;
+  e.folder='filed'; e.filedDetails={study:e.study,section,by:'You',at:now(),source:'Email converted to PDF'}; finalize(id);
+}
+function fileManual(id) {
+  const e=emails.find(x=>x.id===id);
+  const study=document.getElementById('mfs-'+id)?.value;
+  const section=document.getElementById('mfsec-'+id)?.value;
+  const docType=document.getElementById('mft-'+id)?.value;
+  if(!study||study.startsWith('—')){alert('Please select a study.');return;}
+  if(!section||section.startsWith('—')){alert('Please select an eReg section.');return;}
+  if(!docType||docType.startsWith('—')){alert('Please select a document type.');return;}
+  e.folder='filed'; e.filedDetails={study,section,by:'You',at:now(),source:'Filed manually'}; finalize(id);
+}
+function confirmReject(id) {
+  const e=emails.find(x=>x.id===id); const sel=document.getElementById('rejsel-'+id);
+  if(!sel||!sel.value){alert('Please select a reason.');return;}
+  e.folder='nofile'; e.rejectReason=sel.value; finalize(id);
+}
+
+// Multi-attachment
+function switchAtt(eid, aid) { activeAttachment=aid; const e=emails.find(x=>x.id===eid); const initials=e.sender.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(); const hdr=`<div class="rp-header"><div class="rp-subject">${e.subject}</div><div class="rp-meta"><div class="rp-avatar">${initials}</div><div class="rp-meta-text"><div class="rp-from">${e.sender}</div><div class="rp-torow">To: Regulatory Team</div></div><div class="rp-time-badge"><span class="rp-time">${e.time}, Today</span>${badgeHTML(e)}</div></div></div>`; renderMulti(e,document.getElementById('reading-pane'),hdr); }
+function approveAtt(eid, aid) { emails.find(x=>x.id===eid).attachments.find(a=>a.id===aid).status='approved'; switchAtt(eid,aid); }
+function rejectAtt(eid, aid) { const sel=document.getElementById('rejsel-multi'); if(!sel||!sel.value){alert('Select a reason.');return;} emails.find(x=>x.id===eid).attachments.find(a=>a.id===aid).status='rejected'; switchAtt(eid,aid); }
+function undoAtt(eid, aid) { emails.find(x=>x.id===eid).attachments.find(a=>a.id===aid).status='pending'; switchAtt(eid,aid); }
+function finalizeMulti(eid) {
+  const e=emails.find(x=>x.id===eid);
+  e.folder='filed';
+  const approved=e.attachments.filter(a=>a.status==='approved');
+  e.filedDetails={study:'ABC123',section:approved.map(a=>a.section.split('—')[1]?.trim()).join(', '),by:'You',at:now(),source:`${approved.length} filed, ${e.attachments.filter(a=>a.status==='rejected').length} rejected`};
+  finalize(eid);
+}
+function simulateUpload(id) {
+  document.getElementById('uz-'+id).style.display='none';
+  const pu=document.getElementById('pu-'+id);
+  const att={id:id,filename:'IND_ActionLetter_123456.pdf',conf:87,status:'pending',docType:'IND Action Letter',study:'IND 123456',protocol:'N/A',section:'1.2 — IND Correspondence',signers:'None required',reasoning:'IND Action Letter from FDA CDER. IND 123456 confirmed in header.',relatedDocs:[],docContent:{title:'IND ACTION LETTER',date:'Date: June 16, 2026',body:'RE: IND 123456<br><br>The Division has reviewed your IND submission and determined that the study may proceed.',sig:'FDA Division of Oncology'}};
+  pu.innerHTML=`<div style="background:#DFF6DD;border:1px solid #92D68C;border-radius:5px;padding:7px 12px;margin-bottom:8px;font-size:11px;font-weight:600;color:#107C10">✅ IND_ActionLetter_123456.pdf uploaded — AI classified below</div>${docViewer(att)}`;
+  document.getElementById('fb-'+id).style.display='flex';
+}
+
+renderList();
+</script>
+
+
+</body></html>
